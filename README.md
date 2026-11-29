@@ -20,6 +20,6 @@ Página para crear y enviar los reconocimientos de participación del **jurado i
 ## Publicar
 1. Sube todos los archivos a la raíz del repositorio.
 2. **Settings → Pages → Deploy from a branch → main / (root) → Save**.
-3. Liga: https://taniariveraanahuac-creator.github.io/RUPTURA/
+3. Liga: https://taniariveraanahuac-creator.github.io/Ruptura--reconocimientos/
 
 Coordinación: Mtra. Tania Rivera Lozano.
