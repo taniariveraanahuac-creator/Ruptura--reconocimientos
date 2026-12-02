@@ -223,6 +223,8 @@ D.sent=D.sent||{};
 {const sg='\n\n'+DEF.mail.firma;if(String(D.mail.cuerpo).endsWith(sg))D.mail.cuerpo=D.mail.cuerpo.slice(0,-sg.length);}
 /* Completa los correos del jurado 2026 que estén vacíos */
 DEF.people.forEach(q=>{const p=D.people.find(x=>x.id===q.id||x.n===q.n);if(p&&!p.mail&&q.mail)p.mail=q.mail;if(p&&!p.gr&&q.gr)p.gr=q.gr;});
+/* Arq. Cecilia Luján González Saggia siempre en el jurado */
+{const q=DEF.people.find(x=>x.id==='p1');let c=D.people.find(x=>/cecilia/i.test(x.n||''));if(!c){c=clone(q);if(D.people.some(x=>x.id===c.id))c.id='p1c';D.people.unshift(c);}['gr','n','c','e','mail','g'].forEach(k=>{c[k]=q[k];});}
 D.firmas=D.firmas.filter(f=>!/sandra/i.test(f.n||'')&&!/docente de la asignatura/i.test(f.c||''));if(!D.firmas.length)D.firmas=clone(DEF.firmas);
 D.mail.cuerpo=String(D.mail.cuerpo||'').replace(/\n*Dra\. Sandra Guerra Mondrag[oó]n\n?/gi,'').replace(/\n*Docente de la asignatura\n?/gi,'\n').replace(/\n{3,}/g,'\n\n');save&&0;
 const S={sel:D.people[0]?D.people[0].id:'',confirm:false,confirmAll:false,savedAt:null,sigFor:0,white:{}};
