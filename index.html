@@ -69,6 +69,7 @@ details summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;alig
 .imgrow{display:flex;gap:10px;align-items:center;margin-top:6px}
 .imgrow img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line2);background:#111}
 .imgrow img.sigprev{width:auto;max-width:150px;height:48px;object-fit:contain;background:#fff;border-radius:6px;padding:2px 6px}
+input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;padding:0!important;margin:0;flex:none;accent-color:var(--o);cursor:pointer}
 .itab{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
 .itab th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line2)}
 .itab td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
@@ -181,6 +182,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;padding:10px 16px 34p
 <footer>Coordinación de la Licenciatura en Administración y Dirección de Empresas · Universidad Anáhuac Cancún</footer>
 <div class="toast" id="toast" role="status"></div>
 <input type="file" id="fileImg" accept="image/*" hidden>
+<input type="file" id="fileFirma" accept="image/png,image/jpeg" hidden>
 <input type="file" id="fileSig" accept="image/*" hidden>
 <input type="file" id="fileRestore" accept="application/json,.json" hidden>
 
@@ -208,7 +210,8 @@ const DEF={
     {id:'p5',gr:'',n:'Christina Gassler',g:'f',c:'Account Manager',e:'Hopper',mail:'cgassler@hopper.com'}],
   diseno:'d1',
   mail:{asunto:'Gracias por ser jurado de {evento} {año} · Anáhuac Cancún',
-    cuerpo:'{saludo} {nombre}:\n\nReciba un cordial saludo. En nombre de la Universidad Anáhuac Cancún y de la Licenciatura en Administración y Dirección de Empresas, le agradecemos sinceramente su participación como {jurado} en {evento} {año} · {sub}, realizado el {fecha}.\n\nSu experiencia y su retroalimentación ayudaron a nuestros estudiantes de {materia} a fortalecer sus propuestas de negocio y acercaron la academia al sector productivo.\n\nComo muestra de gratitud, le compartimos adjunto su reconocimiento de participación.\n\nCon aprecio,\n\nMtra. Tania Rivera Lozano\nCoordinadora de la Licenciatura en Administración y Dirección de Empresas\nEscuela Internacional de Negocios · Universidad Anáhuac Cancún\ncoordadmin.uac@anahuac.mx · Ext. 154'},
+    cuerpo:'{saludo} {nombre}:\n\nReciba un cordial saludo. En nombre de la Universidad Anáhuac Cancún y de la Licenciatura en Administración y Dirección de Empresas, le agradecemos sinceramente su participación como {jurado} en {evento} {año} · {sub}, realizado el {fecha}.\n\nSu experiencia y su retroalimentación ayudaron a nuestros estudiantes de {materia} a fortalecer sus propuestas de negocio y acercaron la academia al sector productivo.\n\nComo muestra de gratitud, le compartimos adjunto su reconocimiento de participación.\n\nCon aprecio,',
+    firma:'Mtra. Tania Rivera Lozano\nCoordinadora de la Licenciatura en Administración y Dirección de Empresas\nEscuela Internacional de Negocios · Universidad Anáhuac Cancún\ncoordadmin.uac@anahuac.mx · Ext. 154',firmaOn:true,firmaImg:'',outlookFirma:false},
   sent:{}
 };
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -217,6 +220,7 @@ if(!D||!D.ev||!Array.isArray(D.people))D=clone(DEF);
 ['ev','mail'].forEach(k=>{D[k]=Object.assign(clone(DEF[k]),D[k]||{});});
 if(!Array.isArray(D.firmas)||!D.firmas.length)D.firmas=clone(DEF.firmas);
 D.sent=D.sent||{};
+{const sg='\n\n'+DEF.mail.firma;if(String(D.mail.cuerpo).endsWith(sg))D.mail.cuerpo=D.mail.cuerpo.slice(0,-sg.length);}
 /* Completa los correos del jurado 2026 que estén vacíos */
 DEF.people.forEach(q=>{const p=D.people.find(x=>x.id===q.id||x.n===q.n);if(p&&!p.mail&&q.mail)p.mail=q.mail;});
 D.firmas=D.firmas.filter(f=>!/sandra/i.test(f.n||'')&&!/docente de la asignatura/i.test(f.c||''));if(!D.firmas.length)D.firmas=clone(DEF.firmas);
@@ -247,7 +251,14 @@ async function callScript(data){
   return j;
 }
 function mailHtml(t){return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#222">'+esc(t).replace(/\n/g,'<br>')+'</div>';}
-function outlookUrl(p){return 'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(p.mail.trim())+'&subject='+encodeURIComponent(fill(D.mail.asunto,p))+'&body='+encodeURIComponent(fill(D.mail.cuerpo,p));}
+const sigOn=()=>D.mail.firmaOn!==false&&(String(D.mail.firma||'').trim()||D.mail.firmaImg);
+function bodyOf(p,outlook){const b=fill(D.mail.cuerpo,p);if(!sigOn()||(outlook&&D.mail.outlookFirma))return b;return b+(String(D.mail.firma||'').trim()?'\n\n'+D.mail.firma.trim():'');}
+function htmlOf(p){let h=mailHtml(fill(D.mail.cuerpo,p));if(!sigOn())return h;
+  const t=String(D.mail.firma||'').trim();
+  return h+'<div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:1.45;color:#444;margin-top:16px">'+
+   (t?esc(t).split('\n').map((l,i)=>i?l:'<b style="color:#1f1f1f;font-size:14px">'+l+'</b>').join('<br>'):'')+
+   (D.mail.firmaImg?'<div style="margin-top:8px"><img src="cid:firma" alt="Firma" style="max-width:520px;height:auto"></div>':'')+'</div>';}
+function outlookUrl(p){return 'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(p.mail.trim())+'&subject='+encodeURIComponent(fill(D.mail.asunto,p))+'&body='+encodeURIComponent(bodyOf(p,true));}
 async function sendOne(p,w){
   if(directOn()){await sendDirect(p);D.sent[p.id]=new Date().toISOString();save();return 'direct';}
   const d=await makePdf([p]);d.save(fileOf(p));
@@ -255,8 +266,8 @@ async function sendOne(p,w){
   D.sent[p.id]=new Date().toISOString();save();return 'outlook';
 }
 async function sendDirect(p){
-  const d=await makePdf([p]),b64=d.output('datauristring').split(',')[1],cuerpo=fill(D.mail.cuerpo,p);
-  return callScript({para:p.mail.trim(),asunto:fill(D.mail.asunto,p),cuerpo,html:mailHtml(cuerpo),pdf:b64,archivo:fileOf(p),
+  const d=await makePdf([p]),b64=d.output('datauristring').split(',')[1],cuerpo=bodyOf(p);
+  return callScript({para:p.mail.trim(),asunto:fill(D.mail.asunto,p),cuerpo,html:htmlOf(p),firmaImg:sigOn()&&D.mail.firmaImg?D.mail.firmaImg.split(',')[1]:'',pdf:b64,archivo:fileOf(p),
     desde:FROM(),remitente:E.remitente,responderA:okMail(E.responderA)?E.responderA.trim():'',cc:okMail(E.copia)?E.copia.trim():''});
 }
 function fill(t,p){const rep={evento:evName(),'año':D.ev.year,materia:D.ev.materia,fecha:D.ev.fecha,sub:D.ev.sub,nombre:p?full(p):'',saludo:p&&isF(p)?'Estimada':'Estimado',jurado:p&&isF(p)?'integrante del jurado invitado':'integrante del jurado invitado',empresa:p?p.e:'',cargo:p?p.c:''};
@@ -384,7 +395,14 @@ function mailCard(){
    '<label class="f" for="m_asunto">Asunto</label><input id="m_asunto" data-mail="asunto" value="'+esc(D.mail.asunto)+'">'+
    '<label class="f" for="m_cuerpo">Mensaje</label><textarea id="m_cuerpo" data-mail="cuerpo" style="min-height:220px">'+esc(D.mail.cuerpo)+'</textarea>'+
    '<p class="muted small" style="margin:6px 0 0">Se personaliza solo con {saludo} (Estimada/Estimado), {nombre}, {evento}, {año}, {sub}, {fecha}, {materia}, {empresa}.</p>'+
-   (p?'<details><summary>Ver cómo le llega a '+esc(full(p))+'</summary><p class="small muted" style="margin:6px 0 0"><b>Asunto:</b> '+esc(fill(D.mail.asunto,p))+'</p><pre class="msg">'+esc(fill(D.mail.cuerpo,p))+'</pre></details>':'')+'</div>';
+   (p?'<details><summary>Ver cómo le llega a '+esc(full(p))+'</summary><p class="small muted" style="margin:6px 0 0"><b>Asunto:</b> '+esc(fill(D.mail.asunto,p))+'</p><pre class="msg">'+esc(bodyOf(p))+'</pre>'+(sigOn()&&D.mail.firmaImg?'<img src="'+D.mail.firmaImg+'" alt="Imagen de firma" style="max-width:100%;margin-top:6px;border-radius:6px;background:#fff">':'')+'</details>':'')+
+   '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><div class="prevbar" style="margin:0"><h3 style="margin:0;font-size:16px">Firma electrónica</h3>'+
+   '<label class="small" style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" data-mchk="firmaOn"'+(D.mail.firmaOn!==false?' checked':'')+'> Agregar a todos los correos</label></div>'+
+   '<p class="muted small" style="margin:4px 0 8px">Copia aquí tu firma de Outlook (<i>Outlook → Configuración → Cuentas → Firmas</i>). Si tu firma tiene logotipo o diseño, toma una captura y súbela como imagen: se pega debajo en los envíos directos.</p>'+
+   '<textarea id="m_firma" data-mail="firma" style="min-height:110px">'+esc(D.mail.firma||'')+'</textarea>'+
+   '<div class="row" style="margin-top:8px"><button class="btn sm" data-act="firmaimg">'+(D.mail.firmaImg?'Cambiar imagen de firma':'Subir imagen de firma')+'</button>'+(D.mail.firmaImg?'<button class="btn sm" data-act="firmaimgdel">Quitar imagen</button>':'')+'</div>'+
+   (D.mail.firmaImg?'<img src="'+D.mail.firmaImg+'" alt="Imagen de firma" style="display:block;max-width:100%;margin-top:8px;border-radius:6px;background:#fff">':'')+
+   '<label class="small" style="display:flex;gap:8px;align-items:flex-start;margin-top:10px"><input type="checkbox" data-mchk="outlookFirma"'+(D.mail.outlookFirma?' checked':'')+' style="margin-top:3px"> <span>Mi Outlook ya agrega la firma solo en los mensajes nuevos (así no sale repetida cuando la página abre Outlook).</span></label></div></div>';
 }
 function invitadosCard(){
   const on=directOn(),n=D.people.filter(p=>D.sent[p.id]).length,pend=D.people.filter(p=>!D.sent[p.id]&&okMail(p.mail)).length;
@@ -444,13 +462,14 @@ app.addEventListener('input',e=>{const t=e.target;
 });
 app.addEventListener('change',e=>{const t=e.target;
   if(t.id==='selP'){S.sel=t.value;view();return;}
+  if(t.dataset.mchk){D.mail[t.dataset.mchk]=t.checked;save();view();return;}
   if(t.dataset.pe||t.dataset.mail||t.dataset.ev||t.dataset.env){setTimeout(viewKeep,0);}
 });
 app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.act;
   if(b.dataset.dis){D.diseno=b.dataset.dis;save();view();return;}
   if(b.dataset.sent){const id=b.dataset.sent;if(D.sent[id])delete D.sent[id];else D.sent[id]=new Date().toISOString();save();view();return;}
   if(b.dataset.del){if(D.people.length<2){toast('Debe quedar al menos una persona.');return;}D.people=D.people.filter(x=>x.id!==b.dataset.del);if(S.sel===b.dataset.del)S.sel=D.people[0].id;save();view();toast('Persona quitada');return;}
-  if(b.dataset.copy){const p=D.people.find(x=>x.id===b.dataset.copy);try{await navigator.clipboard.writeText('Para: '+(p.mail||'')+'\nAsunto: '+fill(D.mail.asunto,p)+'\n\n'+fill(D.mail.cuerpo,p));toast('Mensaje copiado');}catch(x){toast('No se pudo copiar');}return;}
+  if(b.dataset.copy){const p=D.people.find(x=>x.id===b.dataset.copy);try{await navigator.clipboard.writeText('Para: '+(p.mail||'')+'\nAsunto: '+fill(D.mail.asunto,p)+'\n\n'+bodyOf(p));toast('Mensaje copiado');}catch(x){toast('No se pudo copiar');}return;}
   const lbl=b.innerHTML;const busy=async fn=>{b.disabled=true;b.textContent='Generando…';try{await fn();}catch(x){toast(x.message||String(x));}finally{b.disabled=false;b.innerHTML=lbl;}};
   if(b.dataset.pdf){const p=D.people.find(x=>x.id===b.dataset.pdf);return busy(async()=>{(await makePdf([p])).save(fileOf(p));});}
   if(a==='pdf1'){const p=D.people.find(x=>x.id===S.sel)||D.people[0];return busy(async()=>{(await makePdf([p])).save(fileOf(p));});}
@@ -476,11 +495,14 @@ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b|
   if(a==='backup'){const blob=new Blob([JSON.stringify({app:'reconocimientos-ruptura',guardado:new Date().toISOString(),datos:D},null,2)],{type:'application/json'});const u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download='respaldo-'+evName().toLowerCase()+'-'+D.ev.year+'.json';document.body.appendChild(l);l.click();setTimeout(()=>{URL.revokeObjectURL(u);l.remove();},1000);return;}
   if(a==='restore'){document.getElementById('fileRestore').click();return;}
   if(a==='img'){document.getElementById('fileImg').click();return;}
+  if(a==='firmaimg'){document.getElementById('fileFirma').click();return;}
+  if(a==='firmaimgdel'){D.mail.firmaImg='';save();view();return;}
   if(a==='imgdef'){D.ev.img='';save();view();return;}
   if(a==='sig'){S.sigFor=+b.dataset.i;document.getElementById('fileSig').click();return;}
   if(a==='sigdel'){D.firmas[+b.dataset.i].sig='';save();view();return;}
 });
 function readImg(file,max,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c);};im.src=r.result;};r.readAsDataURL(file);}
+document.getElementById('fileFirma').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,1000,c=>{const x=c.getContext('2d'),g=x.getImageData(0,0,c.width,c.height);const k=document.createElement('canvas');k.width=c.width;k.height=c.height;const kx=k.getContext('2d');kx.fillStyle='#fff';kx.fillRect(0,0,k.width,k.height);kx.drawImage(c,0,0);D.mail.firmaImg=k.toDataURL('image/png');save();view();toast('Imagen de firma lista');});e.target.value='';});
 document.getElementById('fileImg').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,900,c=>{D.ev.img=c.toDataURL('image/jpeg',0.85);save();view();toast('Imagen del evento actualizada');});e.target.value='';});
 document.getElementById('fileSig').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;readImg(f,600,c=>{const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),a=d.data;
   for(let i=0;i<a.length;i+=4){const l=(a[i]+a[i+1]+a[i+2])/3;if(l>200)a[i+3]=0;else if(l>140)a[i+3]=Math.round(a[i+3]*(200-l)/60);}x.putImageData(d,0,0);

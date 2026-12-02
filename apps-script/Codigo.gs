@@ -36,6 +36,7 @@ function doPost(e) {
     const pdf = Utilities.newBlob(Utilities.base64Decode(d.pdf), 'application/pdf', d.archivo || 'Reconocimiento.pdf');
     const opciones = { attachments: [pdf], name: d.remitente || 'Coordinación ADE · Anáhuac Cancún' };
     if (d.html) opciones.htmlBody = d.html;
+    if (d.firmaImg) opciones.inlineImages = { firma: Utilities.newBlob(Utilities.base64Decode(d.firmaImg), 'image/png', 'firma.png') };
     if (d.responderA) opciones.replyTo = d.responderA;
     if (d.cc) opciones.cc = d.cc;
 
