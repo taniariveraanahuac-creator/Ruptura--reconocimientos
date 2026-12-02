@@ -203,8 +203,8 @@ const DEF={
     img:''},
   firmas:[{n:'Mtra. Tania Rivera Lozano',c:'Coordinadora de la Licenciatura en Administración y Dirección de Empresas',sig:'TANIA'}],
   people:[
-    {id:'p1',gr:'',n:'Cecilia Luján González Saggia',g:'f',c:'Fundadora',e:'Holy Design',mail:'cecilia.gonzalez.saggia@gmail.com'},
-    {id:'p2',gr:'',n:'Monica Alonso Olvera',g:'f',c:'Market Associate',e:'Despegar.com',mail:'malonso@despegar.com'},
+    {id:'p1',gr:'Arq.',n:'Cecilia Luján González Saggia',g:'f',c:'Fundadora',e:'Holy Design',mail:'cecilia.gonzalez.saggia@gmail.com'},
+    {id:'p2',gr:'Mtra.',n:'Monica Alonso Olvera',g:'f',c:'Market Associate',e:'Despegar.com',mail:'malonso@despegar.com'},
     {id:'p3',gr:'',n:'Gustavo Mendiola Moreno',g:'m',c:'Fundador',e:'TacoPapa',mail:'guz93n20@gmail.com'},
     {id:'p4',gr:'',n:'Montserrat Ruiz Velasco Rivera Melo',g:'f',c:'Fundadora',e:'Holy Design',mail:'montservrm@gmail.com'},
     {id:'p5',gr:'',n:'Christina Gassler',g:'f',c:'Account Manager',e:'Hopper',mail:'cgassler@hopper.com'}],
@@ -222,7 +222,7 @@ if(!Array.isArray(D.firmas)||!D.firmas.length)D.firmas=clone(DEF.firmas);
 D.sent=D.sent||{};
 {const sg='\n\n'+DEF.mail.firma;if(String(D.mail.cuerpo).endsWith(sg))D.mail.cuerpo=D.mail.cuerpo.slice(0,-sg.length);}
 /* Completa los correos del jurado 2026 que estén vacíos */
-DEF.people.forEach(q=>{const p=D.people.find(x=>x.id===q.id||x.n===q.n);if(p&&!p.mail&&q.mail)p.mail=q.mail;});
+DEF.people.forEach(q=>{const p=D.people.find(x=>x.id===q.id||x.n===q.n);if(p&&!p.mail&&q.mail)p.mail=q.mail;if(p&&!p.gr&&q.gr)p.gr=q.gr;});
 D.firmas=D.firmas.filter(f=>!/sandra/i.test(f.n||'')&&!/docente de la asignatura/i.test(f.c||''));if(!D.firmas.length)D.firmas=clone(DEF.firmas);
 D.mail.cuerpo=String(D.mail.cuerpo||'').replace(/\n*Dra\. Sandra Guerra Mondrag[oó]n\n?/gi,'').replace(/\n*Docente de la asignatura\n?/gi,'\n').replace(/\n{3,}/g,'\n\n');save&&0;
 const S={sel:D.people[0]?D.people[0].id:'',confirm:false,confirmAll:false,savedAt:null,sigFor:0,white:{}};
