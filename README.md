@@ -7,6 +7,7 @@ Página para crear y enviar los reconocimientos de participación del **jurado i
 - Datos del evento editables para cualquier año: nombre, año, fecha, lugar, materia, textos, lema, imagen del evento y firmas.
 - Jurado editable (grado, nombre, cargo, empresa, correo, trato) y marca **Enviado / Pendiente**.
 - Descarga en PDF (uno o todos) y correo de agradecimiento personalizado.
+- Apartado **Correos de los invitados**: ver, copiar y enviar los correos; salen desde la cuenta de coordinación (coordadmin.uac@anahuac.mx).
 - **Envío directo con el PDF adjunto** (uno por uno o «Enviar a pendientes») mediante un script de Google Apps Script (`apps-script/Codigo.gs`). Los pasos para activarlo están en la página, en la tarjeta «Envío directo con PDF adjunto».
 - Guardar, respaldo (.json) por año, cargar respaldo y restablecer.
 
