@@ -209,7 +209,7 @@ if(!Array.isArray(D.firmas)||!D.firmas.length)D.firmas=clone(DEF.firmas);
 D.sent=D.sent||{};
 D.firmas=D.firmas.filter(f=>!/sandra/i.test(f.n||'')&&!/docente de la asignatura/i.test(f.c||''));if(!D.firmas.length)D.firmas=clone(DEF.firmas);
 D.mail.cuerpo=String(D.mail.cuerpo||'').replace(/\n*Dra\. Sandra Guerra Mondrag[oó]n\n?/gi,'').replace(/\n*Docente de la asignatura\n?/gi,'\n').replace(/\n{3,}/g,'\n\n');save&&0;
-const S={sel:D.people[0]?D.people[0].id:'',confirm:false,savedAt:null,sigFor:0,white:{}};
+const S={sel:D.people[0]?D.people[0].id:'',confirm:false,confirmAll:false,savedAt:null,sigFor:0,white:{}};
 const app=document.getElementById('app');
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3200);}
@@ -219,6 +219,25 @@ const evName=()=>(D.ev.p1+D.ev.p2).toUpperCase();
 const isF=p=>p.g==='f';
 const full=p=>(p.gr?p.gr+' ':'')+p.n;
 const okMail=m=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m||'');
+/* ---------- Envío directo (Google Apps Script) ---------- */
+const EKEY='ruptura-envio-v1';
+let E;try{E=JSON.parse(localStorage.getItem(EKEY)||'null');}catch(e){E=null;}
+E=Object.assign({url:'',clave:'',remitente:'Mtra. Tania Rivera Lozano',responderA:'coordadmin.uac@anahuac.mx',copia:'',estado:''},E||{});
+function saveE(){try{localStorage.setItem(EKEY,JSON.stringify(E));}catch(e){}}
+const directOn=()=>/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(E.url||'')&&!!E.clave;
+async function callScript(data){
+  let r;try{r=await fetch(E.url.trim(),{method:'POST',body:JSON.stringify(Object.assign({clave:E.clave},data))});}
+  catch(x){throw new Error('No se pudo conectar con el script. Revisa la URL y que el acceso sea «Cualquier usuario».');}
+  let j;try{j=await r.json();}catch(x){throw new Error('El script no respondió bien. ¿Copiaste la URL que termina en /exec?');}
+  if(!j.ok)throw new Error(j.error||'El script no pudo enviar el correo.');
+  return j;
+}
+function mailHtml(t){return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.55;color:#222">'+esc(t).replace(/\n/g,'<br>')+'</div>';}
+async function sendDirect(p){
+  const d=await makePdf([p]),b64=d.output('datauristring').split(',')[1],cuerpo=fill(D.mail.cuerpo,p);
+  return callScript({para:p.mail.trim(),asunto:fill(D.mail.asunto,p),cuerpo,html:mailHtml(cuerpo),pdf:b64,archivo:fileOf(p),
+    remitente:E.remitente,responderA:okMail(E.responderA)?E.responderA.trim():'',cc:okMail(E.copia)?E.copia.trim():''});
+}
 function fill(t,p){const rep={evento:evName(),'año':D.ev.year,materia:D.ev.materia,fecha:D.ev.fecha,sub:D.ev.sub,nombre:p?full(p):'',saludo:p&&isF(p)?'Estimada':'Estimado',jurado:p&&isF(p)?'integrante del jurado invitado':'integrante del jurado invitado',empresa:p?p.e:'',cargo:p?p.c:''};
   return String(t||'').replace(/\{(evento|año|materia|fecha|sub|nombre|saludo|jurado|empresa|cargo)\}/g,(m,k)=>rep[k]);}
 const eventImg=()=>D.ev.img||BULB;
@@ -325,7 +344,7 @@ function preview(){
    '<div class="fit" id="fit">'+(p?certOf(p):'')+'</div>'+
    '<div class="row" style="margin-top:12px"><button class="btn o" data-act="pdf1">Descargar en PDF</button><button class="btn" data-act="pdfall">Descargar todos en PDF ('+D.people.length+')</button>'+
    '<span class="muted small">Un reconocimiento por hoja carta horizontal.</span></div></div>'+
-   peopleCard()+mailCard()+toolsCard()+'</section>';
+   peopleCard()+mailCard()+envioCard()+toolsCard()+'</section>';
 }
 function peopleCard(){
   const n=D.people.filter(p=>D.sent[p.id]).length;
@@ -336,7 +355,7 @@ function peopleCard(){
      '<div class="pg2">'+f('mail','Correo','email')+'<label><span>Trato</span><select data-pe="'+esc(p.id)+'|g" aria-label="Trato"><option value="f"'+(p.g==='f'?' selected':'')+'>Estimada</option><option value="m"'+(p.g==='m'?' selected':'')+'>Estimado</option></select></label>'+
      '<div class="row pact"><button class="btn sm sentt'+(D.sent[p.id]?' on':'')+'" data-sent="'+esc(p.id)+'" aria-pressed="'+(!!D.sent[p.id])+'">'+(D.sent[p.id]?'✓ Enviado':'○ Pendiente')+'</button>'+
      '<button class="btn o sm" data-send="'+esc(p.id)+'"'+(okMail(p.mail)?'':' disabled title="Escribe su correo"')+'>Enviar con PDF</button><button class="btn sm" data-pdf="'+esc(p.id)+'">PDF</button><button class="btn sm" data-copy="'+esc(p.id)+'">Copiar</button><button class="btn sm" data-del="'+esc(p.id)+'" aria-label="Quitar a '+esc(p.n)+'">Quitar</button></div></div></div>';}).join('')+
-   '</div><p class="muted small" style="margin:10px 0 0"><b>Enviar con PDF</b> abre Outlook, Mail o Gmail con el mensaje y el reconocimiento. Si tu equipo no permite adjuntarlo solo, el PDF se descarga para que lo arrastres al correo.</p></div>';
+   '</div><p class="muted small" style="margin:10px 0 0">'+(directOn()?'<b>Enviar con PDF</b> manda el correo directamente con el reconocimiento adjunto.':'<b>Enviar con PDF</b> abre Outlook, Mail o Gmail con el mensaje y descarga el PDF para que lo adjuntes. Para que se adjunte solo, activa el <b>Envío directo</b> más abajo.')+'</p></div>';
 }
 function mailCard(){
   const p=D.people.find(x=>x.id===S.sel)||D.people[0];
@@ -345,6 +364,25 @@ function mailCard(){
    '<label class="f" for="m_cuerpo">Mensaje</label><textarea id="m_cuerpo" data-mail="cuerpo" style="min-height:220px">'+esc(D.mail.cuerpo)+'</textarea>'+
    '<p class="muted small" style="margin:6px 0 0">Se personaliza solo con {saludo} (Estimada/Estimado), {nombre}, {evento}, {año}, {sub}, {fecha}, {materia}, {empresa}.</p>'+
    (p?'<details><summary>Ver cómo le llega a '+esc(full(p))+'</summary><p class="small muted" style="margin:6px 0 0"><b>Asunto:</b> '+esc(fill(D.mail.asunto,p))+'</p><pre class="msg">'+esc(fill(D.mail.cuerpo,p))+'</pre></details>':'')+'</div>';
+}
+function envioCard(){
+  const on=directOn(),pend=D.people.filter(p=>!D.sent[p.id]&&okMail(p.mail)).length;
+  const inpE=(k,label,ph,ty)=>'<div><label class="f" for="env_'+k+'">'+label+'</label><input id="env_'+k+'" data-env="'+k+'" value="'+esc(E[k])+'" placeholder="'+esc(ph||'')+'"'+(ty?' type="'+ty+'"':'')+' autocomplete="off"></div>';
+  return '<div class="card"><div class="prevbar" style="margin:0"><div><h2>Envío directo con PDF adjunto</h2><p class="muted small" style="margin:4px 0 0">'+
+   (on?'<b>✓ Activado.</b> «Enviar con PDF» manda el correo con el reconocimiento ya adjunto, sin abrir otro programa.'+(E.estado?' '+esc(E.estado):''):'<b>Sin activar.</b> Mientras tanto, «Enviar con PDF» abre tu correo y descarga el PDF para adjuntarlo a mano.')+'</p></div>'+
+   (on?'<button class="btn o sm" data-act="sendall"'+(pend?'':' disabled')+'>Enviar a pendientes ('+pend+')</button>':'')+'</div>'+
+   (S.confirmAll?'<div class="notice row"><span><b>¿Enviar '+pend+' correos ahora?</b> Cada persona pendiente con correo recibe su mensaje y su reconocimiento en PDF.</span><button class="btn o sm" data-act="sendall-ok">Sí, enviar</button><button class="btn sm" data-act="sendall-no">Cancelar</button></div>':'')+
+   '<div class="pg2" style="margin-top:10px">'+inpE('url','URL del script (termina en /exec)','https://script.google.com/macros/s/…/exec')+inpE('clave','Clave del script','La misma que pusiste en CLAVE','password')+'</div>'+
+   '<div class="pg2">'+inpE('remitente','Nombre que verá el jurado','Mtra. Tania Rivera Lozano')+inpE('responderA','Responder a','coordadmin.uac@anahuac.mx','email')+inpE('copia','Enviarme copia (CC)','Opcional','email')+'</div>'+
+   '<div class="row" style="margin-top:10px"><button class="btn sm" data-act="ptest"'+(on?'':' disabled')+'>Probar conexión</button><button class="btn sm" data-act="gscode">Copiar código del script</button></div>'+
+   '<details style="margin-top:8px"><summary>Cómo activarlo (una sola vez, 5 minutos)</summary><ol class="small" style="margin:6px 0 0;padding-left:20px;line-height:1.6">'+
+   '<li>Entra a <a href="https://script.google.com" target="_blank" rel="noopener">script.google.com</a> con la cuenta de Google desde la que quieres enviar y crea un <b>Proyecto nuevo</b>.</li>'+
+   '<li>Toca <b>Copiar código del script</b>, borra lo que haya en el editor y pégalo.</li>'+
+   '<li>En la línea <code>const CLAVE</code> cambia <code>CAMBIA-ESTA-CLAVE</code> por una palabra secreta tuya. Guarda.</li>'+
+   '<li>Elige la función <b>autorizar</b>, toca <b>Ejecutar</b> y acepta los permisos (Google avisa que la app no está verificada: <i>Configuración avanzada → Ir al proyecto</i>).</li>'+
+   '<li><b>Implementar → Nueva implementación → Aplicación web</b>. Ejecutar como: <b>Yo</b>. Quién tiene acceso: <b>Cualquier usuario</b>. Toca Implementar.</li>'+
+   '<li>Copia la URL que termina en <b>/exec</b>, pégala arriba junto con tu clave y toca <b>Probar conexión</b>.</li></ol>'+
+   '<p class="muted small" style="margin:6px 0 0">Los correos salen de la cuenta de Google con la que creaste el script; las respuestas llegan a «Responder a». La URL y la clave solo se guardan en este navegador (no van en el respaldo ni en GitHub). Gmail gratuito permite unos 100 envíos al día.</p></details></div>';
 }
 function toolsCard(){
   return '<div class="card"><div class="prevbar" style="margin:0"><div><h2>Guardar y otros años</h2><p class="muted small" style="margin:4px 0 0" id="svst">'+savedTxt()+'</p></div>'+
@@ -365,11 +403,12 @@ app.addEventListener('input',e=>{const t=e.target;
   if(t.dataset.ev){D.ev[t.dataset.ev]=t.value;save();later(()=>{renderPreview();topBar();});return;}
   if(t.dataset.fi){const q=t.dataset.fi.split('|');D.firmas[+q[0]][q[1]]=t.value;save();later(renderPreview);return;}
   if(t.dataset.mail){D.mail[t.dataset.mail]=t.value;save();return;}
+  if(t.dataset.env){E[t.dataset.env]=t.value;if(t.dataset.env==='url'||t.dataset.env==='clave')E.estado='';saveE();return;}
   if(t.dataset.pe){const q=t.dataset.pe.split('|'),p=D.people.find(x=>x.id===q[0]);if(p){p[q[1]]=t.value;save();if(p.id===S.sel)later(renderPreview);}}
 });
 app.addEventListener('change',e=>{const t=e.target;
   if(t.id==='selP'){S.sel=t.value;view();return;}
-  if(t.dataset.pe||t.dataset.mail||t.dataset.ev){setTimeout(viewKeep,0);}
+  if(t.dataset.pe||t.dataset.mail||t.dataset.ev||t.dataset.env){setTimeout(viewKeep,0);}
 });
 app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=b.dataset.act;
   if(b.dataset.dis){D.diseno=b.dataset.dis;save();view();return;}
@@ -380,11 +419,21 @@ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b|
   if(b.dataset.pdf){const p=D.people.find(x=>x.id===b.dataset.pdf);return busy(async()=>{(await makePdf([p])).save(fileOf(p));});}
   if(a==='pdf1'){const p=D.people.find(x=>x.id===S.sel)||D.people[0];return busy(async()=>{(await makePdf([p])).save(fileOf(p));});}
   if(a==='pdfall')return busy(async()=>{(await makePdf(D.people)).save(fileOf(null));toast('Se descargaron '+D.people.length+' reconocimientos');});
+  if(b.dataset.send&&directOn()){const p=D.people.find(x=>x.id===b.dataset.send);return busy(async()=>{b.textContent='Enviando…';
+      await sendDirect(p);D.sent[p.id]=new Date().toISOString();save();view();toast('✓ Enviado a '+full(p)+' ('+p.mail+')');});}
   if(b.dataset.send){const p=D.people.find(x=>x.id===b.dataset.send);return busy(async()=>{
       const d=await makePdf([p]),file=new File([d.output('blob')],fileOf(p),{type:'application/pdf'});let done=false;
       try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:fill(D.mail.asunto,p),text:'Para: '+p.mail+'\n\n'+fill(D.mail.cuerpo,p)});done=true;}}catch(x){if(x&&x.name==='AbortError')return;}
       if(!done){d.save(fileOf(p));location.href='mailto:'+encodeURIComponent(p.mail).replace(/%40/g,'@')+'?subject='+encodeURIComponent(fill(D.mail.asunto,p))+'&body='+encodeURIComponent(fill(D.mail.cuerpo,p));toast('Se descargó su PDF: adjúntalo al correo que se abrió.');}
       D.sent[p.id]=new Date().toISOString();save();view();});}
+  if(a==='ptest')return busy(async()=>{b.textContent='Probando…';const j=await callScript({prueba:true});E.estado='Envía desde '+j.cuenta+' · le quedan '+j.cuota+' correos hoy.';saveE();view();toast('✓ Conexión correcta: '+j.cuenta);});
+  if(a==='gscode'){try{const r=await fetch('apps-script/Codigo.gs',{cache:'no-store'});if(!r.ok)throw 0;await navigator.clipboard.writeText(await r.text());toast('Código copiado. Pégalo en script.google.com');}catch(x){window.open('apps-script/Codigo.gs','_blank');toast('Se abrió el código: cópialo completo');}return;}
+  if(a==='sendall'){S.confirmAll=true;view();return;}
+  if(a==='sendall-no'){S.confirmAll=false;view();return;}
+  if(a==='sendall-ok'){S.confirmAll=false;const list=D.people.filter(p=>!D.sent[p.id]&&okMail(p.mail));let ok=0,fail=[];
+    for(let i=0;i<list.length;i++){const p=list[i];toast('Enviando '+(i+1)+' de '+list.length+': '+full(p)+'…');
+      try{await sendDirect(p);D.sent[p.id]=new Date().toISOString();save();ok++;}catch(x){fail.push(full(p)+' ('+(x.message||x)+')');}}
+    view();toast(fail.length?'Enviados '+ok+'. No se enviaron: '+fail.join('; '):'✓ Se enviaron '+ok+' reconocimientos');return;}
   if(a==='add'){const id='p'+Date.now().toString(36);D.people.push({id,gr:'',n:'Nombre de la persona',g:'f',c:'Cargo',e:'Empresa',mail:''});S.sel=id;save();view();return;}
   if(a==='save'){save();toast('Información guardada');return;}
   if(a==='reset'){S.confirm=true;view();return;}
